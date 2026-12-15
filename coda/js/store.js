@@ -1,99 +1,76 @@
-const STORAGE_KEY = 'reading_tracker_data';
-
-async function loadData() {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-        return JSON.parse(saved);
-    }
-
-    const response = await fetch('./data/seed.json');
-    if (!response.ok) {
-        throw new Error('Falha ao carregar data/seed.json');
-    }
-    const seedData = await response.json();
-    saveData(seedData);
-    return seedData;
-}
-
-function saveData(data) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-}
+const API_URL = 'http://localhost:8080/api';
 
 export async function getAllData() {
-    return await loadData();
+    const response = await fetch(`${API_URL}/data`);
+    if (!response.ok) throw new Error('Erro ao carregar dados do servidor Spring Boot');
+    return await response.json();
 }
 
 // --- LEITURAS ---
 export async function addReading(reading) {
-    const data = await loadData();
-    const nextId = data.readings.reduce((max, r) => Math.max(max, r.id), 0) + 1;
-    data.readings.unshift({ id: nextId, ...reading });
-    saveData(data);
+    await fetch(`${API_URL}/readings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reading)
+    });
 }
 
 export async function updateReading(id, updatedFields) {
-    const data = await loadData();
-    const index = data.readings.findIndex(r => r.id === id);
-    if (index !== -1) {
-        data.readings[index] = { ...data.readings[index], ...updatedFields };
-        saveData(data);
-    }
+    await fetch(`${API_URL}/readings/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedFields)
+    });
 }
 
 export async function deleteReading(id) {
-    const data = await loadData();
-    data.readings = data.readings.filter(r => r.id !== id);
-    saveData(data);
+    await fetch(`${API_URL}/readings/${id}`, { method: 'DELETE' });
 }
 
 // --- LIVROS ---
 export async function addBook(book) {
-    const data = await loadData();
-    const nextId = data.books.reduce((max, b) => Math.max(max, b.id), 0) + 1;
-    data.books.unshift({ id: nextId, ...book });
-    saveData(data);
+    await fetch(`${API_URL}/books`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(book)
+    });
 }
 
 export async function updateBook(id, updatedFields) {
-    const data = await loadData();
-    const index = data.books.findIndex(b => b.id === id);
-    if (index !== -1) {
-        data.books[index] = { ...data.books[index], ...updatedFields };
-        saveData(data);
-    }
+    await fetch(`${API_URL}/books/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedFields)
+    });
 }
 
 export async function deleteBook(id) {
-    const data = await loadData();
-    data.books = data.books.filter(b => b.id !== id);
-    data.readings = data.readings.filter(r => r.bookId !== id);
-    saveData(data);
+    await fetch(`${API_URL}/books/${id}`, { method: 'DELETE' });
 }
 
 // --- AUTORES ---
 export async function addAuthor(author) {
-    const data = await loadData();
-    const nextId = data.authors.reduce((max, a) => Math.max(max, a.id), 0) + 1;
-    data.authors.unshift({ id: nextId, ...author });
-    saveData(data);
+    await fetch(`${API_URL}/authors`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(author)
+    });
 }
 
 export async function updateAuthor(id, updatedFields) {
-    const data = await loadData();
-    const index = data.authors.findIndex(a => a.id === id);
-    if (index !== -1) {
-        data.authors[index] = { ...data.authors[index], ...updatedFields };
-        saveData(data);
-    }
+    await fetch(`${API_URL}/authors/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedFields)
+    });
 }
 
 export async function deleteAuthor(id) {
-    const data = await loadData();
-    data.authors = data.authors.filter(a => a.id !== id);
-    saveData(data);
+    await fetch(`${API_URL}/authors/${id}`, { method: 'DELETE' });
 }
 
+// --- RESETAR BASE DE DADOS ---
 export async function resetDatabase() {
-    localStorage.removeItem(STORAGE_KEY);
-    return await loadData();
+    await fetch(`${API_URL}/reset`, { method: 'POST' });
+    return await getAllData();
 }
